@@ -1,0 +1,57 @@
+{
+  "machine": "AMD Ryzen Threadripper 7960X (24C/48T, Windows 11 x64) (AMD Ryzen Threadripper 7960X 24C/48T, Clang 22 -O3 -std=c11)",
+  "atk1_csidh512_super_exceptional": {
+    "N_mod_3": 0,
+    "N_mod_37": 0,
+    "max_size_full_N": 1,
+    "max_size_N_div_3": 18,
+    "paper_table3_required_n": [46, 58, 74, 111, 148]
+  },
+  "tier1_live_velu_montgomery_F1021019": {
+    "prime_p": 1021019,
+    "full_orbit_N": 1905,
+    "prime_suborbit_N": 127,
+    "dimension_n": 46,
+    "trials": 1000,
+    "elapsed_sec": 4.1648,
+    "twist_identity_verified_curves": 127,
+    "orig_ibid_honest_accept": 0,
+    "orig_ibbs_honest_accept": 0,
+    "orig_ibbs_plussign_accept": 0,
+    "orig_zerokey_universal_forgery": 1000,
+    "orig_blindness_linkability": 1000,
+    "orig_witness_branch_leak": 1000,
+    "orig_hvzk_distinguisher": 1000,
+    "orig_special_soundness_fig2_valid": 0,
+    "orig_special_soundness_ibbs_valid": 5,
+    "sf_ibid_honest_accept": 1000,
+    "sf_csiibbs_honest_accept": 1000,
+    "sf_csiibbs_forgery_accept": 0,
+    "sf_special_soundness_valid": 1000
+  },
+  "tier2_csifish258_n128": {
+    "trials": 1000,
+    "honest_accept": 1000,
+    "rogue_kgc_forgery_accept": 0,
+    "zero_challenge_probe_accept": 0,
+    "extractor_valid": 1000,
+    "blindness_wins": 507,
+    "blindness_adv": 0.0070,
+    "witness_branch_wins": 495,
+    "witness_branch_adv": 0.0050,
+    "extract_torsor_ms": 0.0054,
+    "blind_sign_torsor_ms": 0.0871,
+    "verify_torsor_ms": 0.0358,
+    "sizes_bytes_csidh512": {
+      "orig_table3_n74": {"mpk": 9472, "msk": 128, "usk": 4737, "upk": 9472, "sig_core": 9509, "upk_plus_sig": 18981},
+      "orig_n128_256bitN": {"mpk": 16384, "msk": 64, "usk": 4097, "upk": 16384, "sig_core": 8256, "upk_plus_sig": 24640},
+      "sf_csiibbs_n128": {"mpk": 960, "msk": 32, "usk": 33, "upk_certified": 1168, "sig_core": 8224, "self_contained_sig": 9392}
+    }
+  },
+  "scaling": [
+    {"n": 64, "sf_sign_ms": 0.0482, "sf_verify_ms": 0.0198, "sf_self_contained_bytes": 5280, "orig_upk_plus_sig_bytes": 12320},
+    {"n": 128, "sf_sign_ms": 0.0856, "sf_verify_ms": 0.0350, "sf_self_contained_bytes": 9392, "orig_upk_plus_sig_bytes": 24640},
+    {"n": 192, "sf_sign_ms": 0.1238, "sf_verify_ms": 0.0502, "sf_self_contained_bytes": 13504, "orig_upk_plus_sig_bytes": 36960},
+    {"n": 256, "sf_sign_ms": 0.1617, "sf_verify_ms": 0.0654, "sf_self_contained_bytes": 17616, "orig_upk_plus_sig_bytes": 49280}
+  ]
+}

@@ -1,0 +1,234 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage{newtxtext}
+\usepackage[vvarbb]{newtxmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usetikzlibrary{positioning}
+\usetikzlibrary{calc}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+\renewcommand{\dbltopfraction}{0.88}
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\textfraction}{0.10}
+
+\definecolor{figBlue}{HTML}{0055B3}
+\definecolor{figAmber}{HTML}{B82514}
+\definecolor{figTeal}{HTML}{006B38}
+\definecolor{figNavy}{HTML}{003366}
+\definecolor{fillBlue}{HTML}{D9EAF9}
+\definecolor{fillAmber}{HTML}{FADBD2}
+\definecolor{fillTeal}{HTML}{D4EFE0}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+
+\newcommand{\CB}{\texorpdfstring{\textsf{CSI-IBBS}}{CSI-IBBS}}
+\newcommand{\SFCB}{\texorpdfstring{\textsf{SF-CSIIBBS}}{SF-CSIIBBS}}
+
+\begin{document}
+
+\title{[Preliminary Work] Quadratic-Twist Collapse, Zero-Key Identity Forgery and Statistically Blind Group-Action Repair of CSIDH Identity-Based Blind Signatures}
+
+\author{Hao~Xu,~\IEEEmembership{Member,~IEEE}%
+\thanks{\textbf{Preliminary Working Draft (December 2026, not yet peer-reviewed).} H.~Xu is with the College of Electronic and Information Engineering, Tongji University, Shanghai, China (electronic mail \texttt{hxu@tongji.edu.cn}). \textbf{Disclaimer and Rights Statement.} This preliminary manuscript reports independent non-commercial academic research provided strictly ``AS IS'' without warranty of any kind. All external schemes analyzed in this preliminary manuscript remain the exclusive intellectual property and credit of their respective original authors. Companion preliminary verification artifacts are archived at \url{https://github.com/Tongji708A/verified-sf-csiibbs}.}}
+
+\maketitle
+
+\begin{abstract}
+Identity-based blind signatures remove public-key certificates while hiding message content from the signer during issuance. Bhoumik et al.\ introduced \CB{} over the Commutative Supersingular Isogeny Diffie--Hellman (CSIDH) class-group action. They claimed perfect completeness, statistical blindness, honest-verifier zero-knowledge (HVZK), special soundness and chosen-identity unforgeability. We refute every security and correctness claim of \CB{} on live supersingular Montgomery curves via polynomial-time attacks. First, \textsf{Setup} demands a size-$n$ super-exceptional set ($n \in [46, 148]$) modulo the CSIDH-512 class number $N$. Because $3 \mid N$ and $37 \mid N$, any super-exceptional set has size at most $1$ on $\mathbb{Z}_N$ and $18$ on $\mathbb{Z}_{N/3}$. Second, we test prime-order class-group subgroups possessing genuine super-exceptional sets. Applying quadratic twists to $X_i = [\mathfrak{g}^{x_i}] * E_i^{u_i}$ negates both $x_i$ and $u_i s c_i$, rejecting $100\%$ of honest \textsf{IBID} and \textsf{IBBS} runs ($0/1000$). No linear response change can rescue twist-blinded completeness under Group Action Inverse Problem (GAIP) hardness. Third, setting $X_{0,i} = [\mathfrak{g}^{\alpha_i}] * E_{0,i}$ aligns $(X_{0,i})^{\tilde{u}_{0,i}}$ with $E_{0,i}^{\tilde{u}_{0,i}}$ across all $n$ coordinates, enabling one-hash zero-key universal forgery ($1000/1000$). Fourth, blinding ternary challenges $\{-1,0,1\}^n$ with units $\{\pm 1\}^n$ leaves zeros invariant, causing $1000/1000$ session linkability, $1000/1000$ branch exposure and $0/1000$ Fig.~2 extraction. We construct \SFCB{} via $16$-ary \textsf{CSI-FiSh} certification and $E_0$-anchored $\{\pm 1\}^n$ OR-blinding ($\Delta_{\mathrm{TV}} = 0$, $124\times$ smaller secret keys, $28$ Lean~4 proofs).
+\end{abstract}
+
+\begin{IEEEkeywords}
+Blind signatures, cryptanalysis, CSIDH, formal verification, identity-based cryptography, isogeny-based cryptography.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\label{sec:intro}
+
+\begin{figure*}[!t]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw=figNavy, rounded corners=3pt, thick, align=center, minimum height=0.96cm, inner sep=4.2pt},
+  arr/.style={-{Stealth[length=2.2mm]}, thick}
+]
+\node[font=\footnotesize\bfseries, text=figAmber] at (-4.50, 2.72) {(a) Five Structural Failures in \textsf{CSI-IBBS} (arXiv:2509.06127v1)};
+
+\node[box, fill=fillAmber, text width=4.38cm] (fspec) at (-6.95, 1.50) {CSIDH-512 $3 \mid N, 37 \mid N$ Super-Exc.\ Limit\\Quadratic Twist on Offset Curve $X_i = [\mathfrak{g}^{x_i}] * E_i^{u_i}$};
+\node[box, fill=fillAmber, text width=4.38cm] (fpat) at (-2.05, 1.50) {Uncertified $u_{0,i} \in \{\pm 1\}$ Twist Alignment\\Ternary $\{-1,0,1\}^n$ Masked by Units $\{\pm 1\}^n$};
+
+\node[box, fill=fillAmber, text width=4.38cm] (fbrkl) at (-6.95, -0.78) {Max Super-Exc.\ Size $1$ ($\le 18$ on $N/3$) vs.\ $74$\\$0/1000$ Honest \textsf{IBID} \& $0/1000$ Honest \textsf{IBBS}\\GAIP Linear-Patch Impossibility};
+\node[box, fill=fillAmber, text width=4.38cm] (fbrkr) at (-2.05, -0.78) {$1000/1000$ $0$-Key Universal Identity Forgery\\$1000/1000$ Blindness \& Branch-$\delta$ Exposure\\$0/1000$ Valid Fig.~2 Witness Extraction};
+
+\draw[arr, figAmber] (fspec.south) -- node[left, font=\scriptsize] {ATK-1, 2} (fbrkl.north);
+\draw[arr, figAmber] (fpat.south) -- node[right, font=\scriptsize] {ATK-3, 4, 5} (fbrkr.north);
+
+\node[font=\footnotesize\bfseries, text=figBlue] at (5.05, 2.72) {(b) Certified Binary-Twist Repair in \SFCB{}};
+
+\node[box, fill=fillBlue, text width=4.38cm] (pblind) at (2.60, 1.50) {Twist-Free $16$-Ary \textsf{CSI-FiSh} KGC Credential\\Zero Exceptional Sets ($16^{32} = 2^{128}$)};
+\node[box, fill=fillBlue, text width=4.38cm] (pmask) at (7.50, 1.50) {$E_0$-Anchored $2$-Curve OR Key $(X_0, X_1)$\\Binary Group $(\{\pm 1\}^n, \odot)$ Blinding ($\Delta_{\mathrm{TV}}{=}0$)};
+
+\node[box, fill=fillTeal, text width=9.25cm] (pout) at (5.05, -0.78) {$1000/1000$ Live V\'elu \& $258$-Bit Verify, $0/1000$ Forgeries, $\mathsf{Adv}^{\mathrm{Blind}}{=}0.007$, $\mathsf{Adv}^\delta{=}0.005$\\$|usk| = 33\,\mathrm{B}$ ($124\times$ Smaller), $|mpk| = 960\,\mathrm{B}$ ($17.1\times$ Smaller), $28$ Lean~4.31.0 Proofs};
+
+\draw[arr, figBlue] (pblind.south) -- ($(pout.north)+(-2.45,0)$);
+\draw[arr, figBlue] (pmask.south) -- ($(pout.north)+(2.45,0)$);
+\draw[dashed, thick, gray!70] (0.28, -1.65) -- (0.28, 2.98);
+\end{tikzpicture}}
+\caption{Comparison between (a) the five number-theoretic, geometric and cryptographic collapses in \CB{}~\cite{bhoumik2025csiibbs} and (b) our certified binary-twist \SFCB{} construction.}
+\label{fig:arch}
+\end{figure*}
+
+Identity-based cryptography eliminates certificate directories by deriving public verification anchors from user identity strings~\cite{shamir1984identity,bellare2009ibc}. Blind signatures let users obtain valid tokens without revealing messages or linking sessions to outputs~\cite{chaum1983blind}. Isogeny group actions~\cite{castryck2018csidh,beullens2019csifish} complicate both primitives. Supersingular curves form a torsor without curve multiplication, while concurrent sessions must resist ROS attacks~\cite{benhamouda2021ros}.
+
+Katsumata et al.~\cite{katsumata2024csiotter} introduced \textsf{CSI-Otter}, proving one-more unforgeability (OMUF) for public-key blind signatures via twists around $E_0 : y^2 = x^3 + x$ and challenges in $\{\pm 1\}^n$. Bhoumik et al.~\cite{bhoumik2025csiibbs} proposed \CB{} by combining \textsf{CSI-Otter} with Shaw--Dutta identification~\cite{shaw2021identification} and \textsf{CSI-SharK} super-exceptional sets~\cite{atapoor2023csishark}. Their design expanded the challenge space to $\{-1, 0, +1\}^n$.
+
+We audit every protocol equation and proof in \CB{}~\cite{bhoumik2025csiibbs} and uncover five polynomial-time failures across setup, completeness, unforgeability, blindness and zero-knowledge (Fig.~\ref{fig:arch}). First, \textsf{Setup} demands a size-$n$ super-exceptional set modulo the CSIDH-512 class number $N$ ($n = 74$ in Table~3). Divisibility by $3$ and $37$ caps any super-exceptional set at size $1$ on $\mathbb{Z}_N$ and $18$ on $\mathbb{Z}_{N/3}$. Second, we test prime-order subgroups admitting large super-exceptional sets. Twisting $X_i = [\mathfrak{g}^{x_i + u_i s c_i}] * E_0$ yields $X_i^{-1} = [\mathfrak{g}^{-x_i - u_i s c_i}] * E_0$ instead of $[\mathfrak{g}^{-x_i + u_i s c_i}] * E_0$. Honest \textsf{IBID} and \textsf{IBBS} sessions fail verification in $1000/1000$ live curve trials ($0.0\%$). Any linear patch repairing twist-blinded completeness algebraically extracts $s_\delta$. Third, setting $X_{0,i} = [\mathfrak{g}^{\alpha_i}] * E_{0,i}$ yields $(X_{0,i})^{\tilde{u}_{0,i}} = [\mathfrak{g}^{\tilde{u}_{0,i}\alpha_i}] * E_{0,i}^{\tilde{u}_{0,i}}$ for both $\tilde{u}_{0,i} \in \{\pm 1\}$, enabling zero-key universal forgery ($1000/1000$). Fourth, multiplying ternary $\mathbf{c} \in \{-1,0,1\}^n$ by units $\mathbf{v}_0, \mathbf{v}_1 \in \{\pm 1\}^n$ preserves zero coordinates bit-for-bit. This invariant links $1000/1000$ blind sessions, exposes the secret branch $\delta$ ($1000/1000$) and breaks the Fig.~2 extractor ($0/1000$).
+
+We construct \SFCB{} to repair all five failures over the exact CSIDH-512 class group $\mathbb{Z}_N$ without exceptional sets. We bind identities via a twist-free $32$-round $16$-ary \textsf{CSI-FiSh} credential on a $2$-curve $E_0$-anchored OR key $(X_0, X_1)$. Binary group blinding over $(\{\pm 1\}^n, \odot)$ then restores $\Delta_{\mathrm{TV}} = 0$ blindness and $124\times$ smaller secret keys.
+
+Our main contributions are listed below.
+\begin{enumerate}
+\item \emph{Five-Fold Falsification of \CB{}.} We prove CSIDH-512 super-exceptional non-existence, GAIP completeness impossibility, zero-key universal identity forgery, ternary zero-mask linkability and special-soundness inversion, confirmed on live Montgomery curves over $\mathbb{F}_{1021019}$.
+\item \emph{Certified Binary-Twist \SFCB{} Repair.} We design an exceptional-set-free group-action identity-based blind signature achieving perfect completeness, $\Delta_{\mathrm{TV}} = 0$ malicious-signer blindness, $\Delta_{\mathrm{TV}} = 0$ witness indistinguishability and $17.1\times$ smaller master public keys.
+\item \emph{Live V\'elu C11 Suite and Lean~4.31.0 Proofs.} We provide standalone C11 Meyer--Reith V\'elu benchmarks, $258$-bit \textsf{CSI-FiSh} evaluations and twenty-eight zero-\texttt{sorry} Lean~4.31.0 theorems.
+\end{enumerate}
+
+\section{Review of \CB{}}
+\label{sec:review}
+
+Let $p = 4\ell_1 \cdots \ell_k - 1 \equiv 3 \pmod{4}$ be a CSIDH prime and $E_0 : y^2 = x^3 + x$ be the base curve over $\mathbb{F}_p$. The ideal class group $\mathcal{C}\ell(\mathcal{O}) = \langle \mathfrak{g} \rangle \cong \mathbb{Z}_N$ ($N$ odd) acts freely and transitively on $\mathcal{E}\ell\ell_p(\mathcal{O})$~\cite{castryck2018csidh,beullens2019csifish}. For $A = [\mathfrak{g}^a] * E_0$ ($E_A : y^2 = x^3 + A x^2 + x$), its quadratic twist is $A^{-1} = E_{-A} = [\mathfrak{g}^{-a}] * E_0$. Bhoumik et al.~\cite{bhoumik2025csiibbs} fix $\mathcal{H} : \{0,1\}^* \to \{\pm 1\}^n$, $\tilde{\mathcal{H}} : \{0,1\}^* \to \{-1,0,1\}^n$ and a super-exceptional set $\mathbf{c} = (c_1, \dots, c_n) \in \mathbb{Z}_N^n$ satisfying $\gcd(c_i \pm c_j, N) = 1$ for all $i, j$.
+
+\begin{itemize}
+\item \textsf{IBID} (Fig.~1, lines~397--424). KGC samples $s \leftarrow \mathbb{Z}_N$ and publishes $E_i = [\mathfrak{g}^{s c_i}] * E_0$. For identity $\mathsf{id}$, \textsf{Extract} samples $\mathbf{r} \leftarrow \mathbb{Z}_N^n$, sets $\mathbf{R} = [\mathfrak{g}^{\mathbf{r}}] * E_0$, $\mathbf{u} = \mathcal{H}(\mathsf{id} \parallel \mathbf{R})$ and $\mathbf{x} = \mathbf{r} - s \mathbf{c} \odot \mathbf{u} \bmod N$. The prover sends $X_i = [\mathfrak{g}^{x_i}] * E_i^{u_i}$ and $K_i = [\mathfrak{g}^{k_i}] * E_i^{u_i}$. Given $\mathbf{v} \leftarrow \{-1,0,1\}^n$, it sends $\mathbf{z} = \mathbf{k} - \mathbf{v} \odot \mathbf{x} \bmod N$. Verification checks $K'_i = [\mathfrak{g}^{z_i}] * E_i^{u_i}$ if $v_i = 0$ and $K'_i = [\mathfrak{g}^{z_i}] * X_i^{v_i}$ if $v_i \ne 0$.
+\item \textsf{IBBS} (Section~4.3, lines~567--641). KGC publishes $E_{b,i} = [\mathfrak{g}^{s_b c_i}] * E_0$ ($b \in \{0,1\}$). \textsf{Extract} samples $\mathbf{r}_b \leftarrow \mathbb{Z}_N^n$, sets $X_{b,i} = [\mathfrak{g}^{r_{b,i}}] * E_0$, $\mathbf{u}_b = \mathcal{H}(\mathsf{id} \parallel \mathbf{X}_b)$, $\mathbf{x}_b = \mathbf{r}_b - s_b \mathbf{u}_b \odot \mathbf{c} \bmod N$ and $\delta \leftarrow \{0,1\}$, outputting $\mathsf{usk}_{\mathsf{id}} = (\delta, \mathbf{x}_\delta)$ and $\mathsf{pk}_{\mathsf{id}} = (\mathbf{X}_0, \mathbf{X}_1)$. In \textsf{S$_1$}, the signer sets $Y_{\delta,i} = [\mathfrak{g}^{y_{\delta,i}}] * E_{\delta,i}^{u_{\delta,i}}$ and $Y_{1-\delta,i} = [\mathfrak{g}^{r^*_{1-\delta,i}}] * X_{1-\delta,i}^{c^*_{1-\delta,i}}$ for $c^*_{1-\delta,i} \in \{\pm 1\}$. In \textsf{U$_1$}, the user samples $v_{b,i} \in \{\pm 1\}, w_{b,i} \in \mathbb{Z}_N$, sets $Z_{b,i} = [\mathfrak{g}^{w_{b,i}}] * Y_{b,i}^{v_{b,i}}$, $\mathbf{c} = \tilde{\mathcal{H}}(\mathbf{Z}_0 \parallel \mathbf{Z}_1 \parallel m)$ and sends $\mathbf{c}^* = \mathbf{c} \odot \mathbf{v}_0 \odot \mathbf{v}_1$. In \textsf{S$_2$}, the signer sets $\mathbf{c}^*_\delta = \mathbf{c}^* \odot \mathbf{c}^*_{1-\delta}$ and $\mathbf{r}^*_\delta = \mathbf{y}_\delta - \mathbf{x}_\delta \odot \mathbf{c}^*_\delta$. In \textsf{U$_2$} and \textsf{Verify}, $\tilde{\mathbf{c}}_b = \mathbf{c}^*_b \odot \mathbf{v}_b$, $\tilde{\mathbf{r}}_b = \mathbf{w}_b + \mathbf{r}^*_b \odot \mathbf{v}_b$, $\tilde{Z}_{b,i} = [\mathfrak{g}^{\tilde{r}_{b,i}}] * E_{b,i}^{\tilde{u}_{b,i}}$ if $\tilde{c}_{b,i} = 0$ else $[\mathfrak{g}^{\tilde{r}_{b,i}}] * X_{b,i}^{\tilde{c}_{b,i}}$, checking $\tilde{\mathcal{H}}(\tilde{\mathbf{Z}}_0 \parallel \tilde{\mathbf{Z}}_1 \parallel m) = \tilde{\mathbf{c}}_0 \odot \tilde{\mathbf{c}}_1$.
+\end{itemize}
+
+\section{Cryptanalysis of \CB{}}
+\label{sec:attacks}
+
+\subsection{ATK-1 --- Super-Exceptional Non-Existence on CSIDH-512}
+
+Let $q_{\min}(N)$ denote the smallest prime divisor of odd $N$. For any super-exceptional set $\mathbf{c} \subseteq \mathbb{Z}_N$, $2c_i \in \mathbb{Z}_N^\times$ excludes $0 \bmod q_{\min}(N)$. Meanwhile $\gcd(c_i \pm c_j, N) = 1$ forbids $c_i \equiv \pm c_j \pmod{q_{\min}(N)}$, partitioning $\{1, \dots, q_{\min}(N)-1\}$ into $(q_{\min}(N)-1)/2$ antipodal pairs. Thus $|\mathbf{c}| \le (q_{\min}(N)-1)/2$. In \textsf{CSI-FiSh}~\cite{beullens2019csifish}, the CSIDH-512 class number satisfies $3 \mid N$ and $37 \mid N$, capping $|\mathbf{c}| \le 1$ on $\mathbb{Z}_N$ and $|\mathbf{c}| \le 18$ on $\mathbb{Z}_{N/3}$. Table~3 of~\cite{bhoumik2025csiibbs} requires $n \in \{46, 58, 74, 111, 148\}$, rendering \textsf{Setup} vacuous on CSIDH-512.
+
+\subsection{ATK-2 --- Quadratic-Twist Completeness Collapse}
+
+Grant \CB{} an odd modulus $N'$ admitting a size-$n$ super-exceptional set (such as the prime-order subgroup $N' = 127$ of $\mathcal{C}\ell(\mathbb{Z}[\sqrt{-1021019}])$). Twisting an offset curve $X = [\mathfrak{g}^{x + u s c}] * E_0$ around $E_0$ negates the \emph{entire} exponent rather than $x$ alone.
+
+\begin{proposition}[Completeness Collapse and GAIP Impossibility]
+\label{prop:atk2}
+In honest \textsf{IBID}, whenever $v_i = -1$, $K'_i = [\mathfrak{g}^{k_i + x_i}] * X_i^{-1} = [\mathfrak{g}^{k_i - u_i s c_i}] * E_0 \ne K_i$ for $s \not\equiv 0 \pmod{N'}$, reducing acceptance to $(2/3)^n$. In honest \textsf{IBBS}, $Z_{\delta,i} = [\mathfrak{g}^{w_{\delta,i} + v_{\delta,i}y_{\delta,i} + v_{\delta,i}u_{\delta,i}s_\delta c_i}] * E_0$, whereas \textsf{Verify} computes the curve below.
+\begin{equation}
+\label{eq:ibbsdefect}
+\tilde{Z}_{\delta,i} =
+\begin{cases}
+[\mathfrak{g}^{w_{\delta,i} + v_{\delta,i}y_{\delta,i} + u_{\delta,i}s_\delta c_i}] * E_0, & \tilde{c}_{\delta,i} = 0,\\
+[\mathfrak{g}^{w_{\delta,i} + v_{\delta,i}y_{\delta,i} + \tilde{c}_{\delta,i}u_{\delta,i}s_\delta c_i}] * E_0, & \tilde{c}_{\delta,i} \in \{\pm 1\}.
+\end{cases}
+\end{equation}
+Thus $\tilde{Z}_{\delta,i} \ne Z_{\delta,i}$ whenever $(\tilde{c}_{\delta,i} = 0, v_{\delta,i} = -1)$ or $c^*_{\delta,i} = -1$. Moreover, any unblinded scalar $\tilde{r}_{\delta,i}$ satisfying $[\mathfrak{g}^{\tilde{r}_{\delta,i}}] * E_{\delta,i}^{u_{\delta,i}} = Z_{\delta,i}$ at $v_{\delta,i} = -1$ satisfies $2 u_{\delta,i} c_i s_\delta \equiv w_{\delta,i} - y_{\delta,i} - \tilde{r}_{\delta,i} \pmod{N'}$, recovering $s_\delta$ directly.
+\end{proposition}
+
+\subsection{ATK-3 --- Zero-Key Universal Identity Forgery}
+
+\CB{} uses certificate-free public keys while restricting $\tilde{\mathbf{u}}_0 = \mathcal{H}(\mathsf{id}^* \parallel \mathbf{X}_0) \in \{\pm 1\}^n$ to twist exponents. This combination enables a one-shot universal forgery with zero KGC or signing queries.
+
+\begin{proposition}[Zero-Key Universal Rogue-Identity Forgery]
+\label{prop:atk3}
+For any target $(\mathsf{id}^*, m^*)$, sample $\boldsymbol{\alpha}, \mathbf{r}_1 \leftarrow \mathbb{Z}_N^n$ and set $X_{0,i} = [\mathfrak{g}^{\alpha_i}] * E_{0,i}$ and $X_{1,i} = [\mathfrak{g}^{r_{1,i}}] * E_0$. Their joint distribution has $\Delta_{\mathrm{TV}} = 0$ from honest \textsf{Extract} keys. Compute $\tilde{\mathbf{u}}_0 = \mathcal{H}(\mathsf{id}^* \parallel \mathbf{X}_0)$, sample $\mathbf{y}_0, \mathbf{y}_1 \leftarrow \mathbb{Z}_N^n$, set $\tilde{Z}_{0,i} = [\mathfrak{g}^{y_{0,i}}] * E_{0,i}^{\tilde{u}_{0,i}}$ and $\tilde{Z}_{1,i} = [\mathfrak{g}^{y_{1,i}}] * E_0$, and query $\hat{\mathbf{c}} = \tilde{\mathcal{H}}(\tilde{\mathbf{Z}}_0 \parallel \tilde{\mathbf{Z}}_1 \parallel m^*)$. Set $(\tilde{c}_{0,i}, \tilde{r}_{0,i}, \tilde{c}_{1,i}, \tilde{r}_{1,i}) = (0, y_{0,i}, 1, y_{1,i} - r_{1,i})$ when $\hat{c}_i = 0$. Otherwise set $(\tilde{u}_{0,i}, y_{0,i} - \tilde{u}_{0,i}\alpha_i, \hat{c}_i\tilde{u}_{0,i}, y_{1,i} - \hat{c}_i\tilde{u}_{0,i}r_{1,i})$. Because $(X_{0,i})^{\tilde{u}_{0,i}} = [\mathfrak{g}^{\tilde{u}_{0,i}\alpha_i}] * E_{0,i}^{\tilde{u}_{0,i}}$, verbatim \textsf{IBBS.Verify} accepts with probability $1$.
+\end{proposition}
+
+\subsection{ATK-4 and ATK-5 --- Blindness, Branch and Soundness Breaks}
+
+In \textsf{IBBS.U$_1$} (line~599), $\mathbf{v}_0, \mathbf{v}_1 \in \{\pm 1\}^n$ are units, so $\mathbf{c}^* = \mathbf{c} \odot \mathbf{v}_0 \odot \mathbf{v}_1$ satisfies $c^*_i = 0 \iff c_i = 0 \iff \tilde{c}_{0,i}\tilde{c}_{1,i} = 0$ for all $i \in [n]$. Matching zero-support masks links sessions to signatures with probability $1 - (5/9)^n$ ($1 - 2^{-62.5}$ at $n=74$, $1000/1000$ trials). This refutes the Section~5.2 blindness proof because $0 = c^*_{\delta,i} v_{\delta,i}$ has no unit solution when $c^*_{\delta,i} \ne 0$. Furthermore, $\tilde{c}_{1-\delta,i} \in \{\pm 1\}$ never vanishes, exposing $\delta$ with probability $1 - (2/3)^n$ ($1000/1000$) and distinguishing real transcripts from Section~4.1.1 \textsf{Sim} ($1000/1000$). Finally, Section~4.1.2's extractor $(r_{0,1} - r'_{0,1})/(c_{0,1} - c'_{0,1})$ outputs $-x_0 \ne x_0$ on Fig.~2 forks ($0/1000$) and $-x_{0,1} - 2 u_{0,1} s_0 c_1$ on $(0, -1)$ \textsf{IBBS} forks.
+
+\section{Repaired Construction --- \SFCB{}}
+\label{sec:repair}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig_csiibbs_evaluation.pdf}
+\caption{Empirical C11 evaluation across $1000$ live Meyer--Reith V\'elu Montgomery-curve trials over $\mathbb{F}_{1021019}$, $1000$ full $258$-bit \textsf{CSI-FiSh} trials at $n = 128$ and dimension scaling $n \in \{64, 128, 192, 256\}$ on AMD Ryzen TR 7960X comparing \CB{}~\cite{bhoumik2025csiibbs} against \SFCB{}.}
+\label{fig:eval}
+\end{figure*}
+
+\subsection{Design Rationale}
+
+Group torsors $\mathcal{E}\ell\ell_p(\mathcal{O})$ admit no curve-to-curve multiplication. Blinding via $[\mathfrak{g}^w] * Y^v$ commutes with verification when keys sit on $E_0$ ($E_0^{-1} = E_0$) and challenges form $(\{\pm 1\}^n, \odot)$~\cite{katsumata2024csiotter}. \SFCB{} enforces both invariants. It binds identities via a twist-free $16$-ary multi-target \textsf{CSI-FiSh} KGC credential~\cite{beullens2019csifish,bellare2009ibc}.
+
+\subsection{Protocol Specification}
+
+Fix odd class number $N$, $S = 16$, $t_{\mathrm{kgc}} = 32$, $n = 128$, $\mathcal{H}_{\mathrm{kgc}} : \{0,1\}^* \to \{0,\dots,15\}^{32}$ and $\tilde{\mathcal{H}}_{\mathrm{bin}} : \{0,1\}^* \to \{\pm 1\}^n$.
+
+\textbf{1) \textsf{SF-Setup}$(1^\lambda)$.} Sample $32\,\mathrm{B}$ $\mathsf{seed}_{\mathrm{msk}}$, expand $(s_1, \dots, s_{15}) \leftarrow \mathbb{Z}_N^{15}$ ($s_0 = 0$), set $E_{\mathrm{kgc},j} = [\mathfrak{g}^{s_j}] * E_0$ ($E_{\mathrm{kgc},0} = E_0$) and output $\mathsf{mpk} = (E_{\mathrm{kgc},1}, \dots, E_{\mathrm{kgc},15})$ ($960\,\mathrm{B}$ at CSIDH-512) and $\mathsf{msk} = \mathsf{seed}_{\mathrm{msk}}$.
+
+\textbf{2) \textsf{SF-Extract}$(\mathsf{msk}, \mathsf{id})$.} Sample $\delta \leftarrow \{0,1\}$ and $x_0, x_1 \leftarrow \mathbb{Z}_N$, compute $X_b = [\mathfrak{g}^{x_b}] * E_0$ and erase $x_{1-\delta}$. Sample $k_1, \dots, k_{32} \leftarrow \mathbb{Z}_N$, set $K_j = [\mathfrak{g}^{k_j}] * E_0$, $\mathbf{d} = \mathcal{H}_{\mathrm{kgc}}(\mathsf{id} \parallel X_0 \parallel X_1 \parallel K_1 \parallel \dots \parallel K_{32})$ and $t_j = k_j - s_{d_j} \bmod N$. Output $\mathsf{usk}_{\mathsf{id}} = (\delta, x_\delta)$ ($33\,\mathrm{B}$) and certified $\mathsf{upk}_{\mathsf{id}} = (X_0, X_1, \mathbf{d}, \mathbf{t})$ ($1168\,\mathrm{B}$).
+
+\textbf{3) Interactive Blind Signing (\textsf{SF-S1}, \textsf{SF-U1}, \textsf{SF-S2}, \textsf{SF-U2}).}
+\begin{itemize}
+\item \textsf{SF-S1}$(\mathsf{usk}_{\mathsf{id}}, \mathsf{upk}_{\mathsf{id}})$: Sample $\mathbf{y}_\delta \leftarrow \mathbb{Z}_N^n$, $\mathbf{c}^*_{1-\delta} \leftarrow \{\pm 1\}^n$, $\mathbf{r}^*_{1-\delta} \leftarrow \mathbb{Z}_N^n$, set $Y_{\delta,i} = [\mathfrak{g}^{y_{\delta,i}}] * E_0$ and $Y_{1-\delta,i} = [\mathfrak{g}^{r^*_{1-\delta,i}}] * X_{1-\delta}^{c^*_{1-\delta,i}}$, and send $(\mathbf{Y}_0, \mathbf{Y}_1)$.
+\item \textsf{SF-U1}$(\mathsf{mpk}, \mathsf{id}, \mathsf{upk}_{\mathsf{id}}, \mathbf{Y}_0, \mathbf{Y}_1, m)$: Abort unless $\mathbf{d} = \mathcal{H}_{\mathrm{kgc}}(\mathsf{id} \parallel X_0 \parallel X_1 \parallel \{[\mathfrak{g}^{t_j}] * E_{\mathrm{kgc},d_j}\}_{j=1}^{32})$. Sample $\mathbf{v}_b \leftarrow \{\pm 1\}^n, \mathbf{w}_b \leftarrow \mathbb{Z}_N^n$, set $Z_{b,i} = [\mathfrak{g}^{w_{b,i}}] * Y_{b,i}^{v_{b,i}}$, $\mathbf{c} = \tilde{\mathcal{H}}_{\mathrm{bin}}(\mathsf{id} \parallel X_0 \parallel X_1 \parallel \mathbf{Z}_0 \parallel \mathbf{Z}_1 \parallel m)$ and send $\mathbf{c}^* = \mathbf{c} \odot \mathbf{v}_0 \odot \mathbf{v}_1 \in \{\pm 1\}^n$.
+\item \textsf{SF-S2}$(\mathsf{usk}_{\mathsf{id}}, \mathsf{State}_S, \mathbf{c}^*)$: Reject unless $\mathbf{c}^* \in \{\pm 1\}^n$. Output $\mathbf{c}^*_\delta = \mathbf{c}^* \odot \mathbf{c}^*_{1-\delta}$, $\mathbf{r}^*_\delta = \mathbf{y}_\delta - x_\delta \mathbf{c}^*_\delta \bmod N$ and $(\mathbf{c}^*_0, \mathbf{c}^*_1, \mathbf{r}^*_0, \mathbf{r}^*_1)$.
+\item \textsf{SF-U2} and \textsf{SF-Verify}$(\mathsf{mpk}, \mathsf{id}, m, \sigma)$: Unblind $\tilde{\mathbf{c}}_b = \mathbf{c}^*_b \odot \mathbf{v}_b \in \{\pm 1\}^n$ and $\tilde{\mathbf{r}}_b = \mathbf{w}_b + \mathbf{r}^*_b \odot \mathbf{v}_b \bmod N$, outputting $\sigma = (\tilde{\mathbf{c}}_0, \tilde{\mathbf{c}}_1, \tilde{\mathbf{r}}_0, \tilde{\mathbf{r}}_1, \mathsf{upk}_{\mathsf{id}})$ if \textsf{SF-Verify} accepts. \textsf{SF-Verify} checks the KGC credential on $\mathsf{upk}_{\mathsf{id}}$, checks $\tilde{\mathbf{c}}_b \in \{\pm 1\}^n$ and verifies $\tilde{\mathcal{H}}_{\mathrm{bin}}(\mathsf{id} \parallel X_0 \parallel X_1 \parallel \{[\mathfrak{g}^{\tilde{r}_{0,i}}] * X_0^{\tilde{c}_{0,i}}\} \parallel \{[\mathfrak{g}^{\tilde{r}_{1,i}}] * X_1^{\tilde{c}_{1,i}}\} \parallel m) = \tilde{\mathbf{c}}_0 \odot \tilde{\mathbf{c}}_1$.
+\end{itemize}
+
+\begin{theorem}[Completeness, $\Delta_{\mathrm{TV}} = 0$ Blindness, WI and GAIP Unforgeability]
+\label{thm:main}
+Over any odd-order commutative group action $\mathbb{Z}_N \times \mathcal{E}\ell\ell_p(\mathcal{O}) \to \mathcal{E}\ell\ell_p(\mathcal{O})$, \SFCB{} satisfies three properties.
+\begin{enumerate}
+\item \emph{Twist-Compatible Completeness.} For both $b = \delta$ and $b = 1-\delta$, $[\mathfrak{g}^{\tilde{r}_{b,i}}] * X_b^{\tilde{c}_{b,i}} = [\mathfrak{g}^{w_{b,i}}] * Y_{b,i}^{v_{b,i}} = Z_{b,i}$ and $\tilde{\mathbf{c}}_0 \odot \tilde{\mathbf{c}}_1 = \mathbf{c}$ hold identically without exceptional sets.
+\item \emph{Malicious-Signer Blindness and Witness Indistinguishability ($\Delta_{\mathrm{TV}} = 0$).} Because $(\{\pm 1\}^n, \odot)$ is an abelian group, every accepting signer view $(\mathbf{Y}_b, \mathbf{c}^*_b, \mathbf{r}^*_b)$ and valid signature $(\tilde{\mathbf{c}}_b, \tilde{\mathbf{r}}_b)$ determine a unique blinding tuple $\mathbf{v}_b = \tilde{\mathbf{c}}_b \odot \mathbf{c}^*_b \in \{\pm 1\}^n$ and $\mathbf{w}_b = \tilde{\mathbf{r}}_b - \mathbf{r}^*_b \odot \mathbf{v}_b \bmod N$ satisfying $Z_{b,i} = \tilde{Z}_{b,i}$ and $\mathbf{c} \odot \mathbf{v}_0 \odot \mathbf{v}_1 = \mathbf{c}^*$, giving $\Delta_{\mathrm{TV}} = 0$ blindness. Enforcing $\mathbf{c}^* \in \{\pm 1\}^n$ makes $(\mathbf{Y}_b, \mathbf{c}^*_b, \mathbf{r}^*_b)$ identically distributed under $\delta = 0$ and $\delta = 1$ ($\Delta_{\mathrm{TV}} = 0$).
+\item \emph{Identity-Based One-More Unforgeability.} Type-I forgeries on uncertified $(\mathsf{id}^*, X_0^*, X_1^*)$ fork $\mathcal{H}_{\mathrm{kgc}}$ ($16^{32} = 2^{128}$) to extract $s_d - s_{d'} \equiv t' - t \pmod{N}$ ($15$-MT-GAIP). Type-II OMUF forgeries on certified $\mathsf{id}^*$ embed the GAIP challenge in $X_{1-\delta^*}$. By $\Delta_{\mathrm{TV}} = 0$ witness indistinguishability and torsor non-linearity~\cite{katsumata2024csiotter}, the sign-corrected extractor $x_b \equiv (\tilde{r}'_{b,i} - \tilde{r}_{b,i}) \cdot 2^{-1} \pmod{N}$ recovers $x_{1-\delta^*}$ with probability $1/2$.
+\end{enumerate}
+\end{theorem}
+
+\section{Formal Verification and C11 Evaluation}
+\label{sec:eval}
+
+\begin{table}[!t]
+\caption{Comparison of \CB{}~\cite{bhoumik2025csiibbs} and \SFCB{} ($1000$ C11 Trials)}
+\label{tab:comp}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Metric / Property & \CB{}~\cite{bhoumik2025csiibbs} & \SFCB{} (Ours) \\
+\midrule
+CSIDH-512 Super-Exc.\ Set & Non-existent ($|\mathbf{c}| \le 18 < 74$) & \textbf{None required} (works on full $\mathbb{Z}_N$) \\
+Master / User Secret Key & $9472$--$16\,384\,\mathrm{B}$ MPK / $4097\,\mathrm{B}$ USK & $\mathbf{960\,\mathrm{B}}$ MPK ($17.1\times$) / $\mathbf{33\,\mathrm{B}}$ USK ($124\times$) \\
+Certified UPK / Total Wire & $16\,384\,\mathrm{B}$ (uncert.) / $24\,640\,\mathrm{B}$ & $\mathbf{1168\,\mathrm{B}}$ ($14.0\times$) / $\mathbf{9392\,\mathrm{B}}$ ($2.62\times$) \\
+Live V\'elu Honest \textsf{IBID} / \textsf{IBBS} & $0 / 1000$ / $0 / 1000$ ($0.0\%$) & $\mathbf{1000 / 1000}$ / $\mathbf{1000 / 1000}$ ($\mathbf{100.0\%}$) \\
+$0$-Key Universal Forgery & Broken ($1000 / 1000$) & $\mathbf{0 / 1000}$ ($\mathbf{0.0\%}$) \\
+Blindness / Branch-$\delta$ Adv. & Broken ($0.500$ / $1000/1000$) & $\mathbf{0.007}$ / $\mathbf{0.005}$ ($\Delta_{\mathrm{TV}} = 0$) \\
+Special-Soundness Extractor & $0 / 1000$ (Fig.~2 sign-inverted) & $\mathbf{1000 / 1000}$ ($\mathbf{100.0\%}$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Machine-Checked Lean~4.31.0 Proofs.} We formalized twenty-eight theorems across four modules in Lean~4.31.0~\cite{moura2021lean4} (\texttt{VerifiedSFCSIIBBS}). Module~1 proves the modulo-$3$ super-exceptional bound and checks $3 \mid N$ and $37 \mid N$ on the $258$-bit CSIDH-512 class number. It also proves \textsf{IBID}/\textsf{IBBS} twist defects, GAIP completeness impossibility, zero-key universal forgery and ternary zero-support leakage. Module~2 proves $16$-ary KGC credential completeness, \textsf{SF-IBID} completeness and $n$-coordinate \SFCB{} completeness across both OR branches. Module~3 constructs explicit \texttt{Equiv} bijections proving $\Delta_{\mathrm{TV}} = 0$ malicious-signer blindness, $\Delta_{\mathrm{TV}} = 0$ witness indistinguishability and zero-challenge domain rejection. Module~4 proves Fig.~2 extractor sign inversion, $(0, -1)$ master-secret contamination, sign-corrected $2^{-1} \bmod N$ GAIP extraction, $15$-MT-GAIP KGC extraction and CSIDH-512 compression ratios. Cold compilation with \texttt{-DwarningAsError=true} and \texttt{\#print axioms} confirms zero \texttt{sorryAx}.
+
+\textbf{Live V\'elu and $258$-Bit C11 Benchmarks.} We implemented Meyer--Reith V\'elu isogenies~\cite{meyer2018faster} over $E_A / \mathbb{F}_{1021019}$ ($|\mathcal{C}\ell(\mathcal{O})| = 1905$, subgroup $N' = 127$) in C11 on AMD Ryzen TR 7960X. We also implemented $258$-bit \textsf{CSI-FiSh} $\mathbb{Z}_N$ arithmetic (Table~\ref{tab:comp} and Fig.~\ref{fig:eval}). All $127$ live curves satisfy $E_{-A} = [\mathfrak{g}_0^{-a}] * E_0$. We granted \CB{} a genuine size-$46$ super-exceptional set $\mathbf{c} = (1, \dots, 46)$ modulo $127$. It still verified $0/1000$ honest \textsf{IBID} sessions and $0/1000$ honest \textsf{IBBS} signatures (both verbatim and $+$-patched). Meanwhile, zero-key universal forgery, session linkability, $\delta$-recovery and HVZK distinguishing all succeeded in $1000/1000$ trials. \SFCB{} achieved $1000/1000$ honest verification, $0/1000$ forgeries and $1000/1000$ extraction on live V\'elu curves. At $258$-bit $n = 128$, it recorded $\mathsf{Adv}^{\mathrm{Blind}} = 0.007$, $\mathsf{Adv}^\delta = 0.005$ and $35.8\,\mu\mathrm{s}$ torsor verification.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+We proved that \CB{}~\cite{bhoumik2025csiibbs} lacks CSIDH-512 super-exceptional sets and fails honest verification ($0/1000$) via twist non-distributivity. It also admits $100\%$ zero-key universal forgery and leaks $100\%$ of blind sessions and witness branches. \SFCB{} restores perfect completeness, $\Delta_{\mathrm{TV}} = 0$ blindness and GAIP unforgeability with $124\times$ smaller secret keys ($33\,\mathrm{B}$) and twenty-eight Lean~4.31.0 theorems.
+
+\textbf{Preliminary Work Notice.} This document is an unrefereed preliminary working draft released strictly ``AS IS'' for academic verification. All intellectual property and credit for external schemes remain exclusively with their original authors.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
